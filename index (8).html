@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrepBugHub - Ultimate Survival Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rugged: {
+                            black: '#0a0a0a',
+                            dark: '#1a1a1a',
+                            gray: '#2d2d2d',
+                            olive: '#4b5320',
+                            forest: '#2e3b23',
+                            amber: '#d97706',
+                            danger: '#991b1b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+            color: #e5e7eb;
+        }
+        
+        .mono { font-family: 'Space Mono', monospace; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1a1a1a; }
+        ::-webkit-scrollbar-thumb { background: #4b5320; border-radius: 10px; }
+        
+        .rugged-card {
+            background: #1a1a1a;
+            border: 1px solid #2d2d2d;
+            border-left: 4px solid #4b5320;
+        }
+
+        .tab-active {
+            color: #d97706;
+            border-bottom: 2px solid #d97706;
+        }
+        
+        #map { height: 400px; width: 100%; border-radius: 8px; border: 1px solid #2d2d2d; }
+
+        .modal-overlay {
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Landing Page & Auth -->
+    <div id="auth-screen" class="fixed inset-0 z-[100] bg-rugged-black overflow-y-auto">
+        
+        <!-- Landing Header -->
+        <nav class="container mx-auto p-6 flex justify-between items-center relative z-10">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-biohazard text-3xl text-amber-600"></i>
+                <span class="font-bold tracking-tighter text-2xl mono uppercase text-white">PrepBugHub</span>
+            </div>
+            <div>
+                <button onclick="scrollToLogin()" class="bg-rugged-gray hover:bg-olive text-white px-6 py-2 rounded font-bold uppercase text-sm transition border border-olive">Operator Login</button>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <div class="relative pt-16 pb-32 flex flex-col items-center justify-center text-center px-4">
+            <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 z-0"></div>
+            <div class="relative z-10 max-w-4xl mx-auto">
+                <span class="text-amber-500 font-mono text-sm uppercase tracking-[0.2em] mb-4 block">System Status: ONLINE</span>
+                <h1 class="text-5xl md:text-7xl font-black uppercase tracking-tighter mb-6 leading-tight">Survive The <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-olive to-amber-600">Unthinkable</span></h1>
+                <p class="text-xl text-gray-400 mb-10 max-w-2xl mx-auto">The ultimate SaaS (Survival as a Service) platform. Inventory tracking, hazard mapping, and tactical coordination for the modern survivalist.</p>
+                <div class="flex flex-col md:flex-row gap-4 justify-center">
+                    <button onclick="scrollToLogin()" class="bg-amber-600 hover:bg-amber-700 text-white text-lg font-bold py-4 px-10 rounded shadow-lg uppercase tracking-wider transition transform hover:scale-105">Start Free Plan</button>
+                    <a href="#features" class="bg-transparent border border-gray-600 hover:border-white text-gray-300 hover:text-white text-lg font-bold py-4 px-10 rounded uppercase tracking-wider transition">View Features</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Grid -->
+        <div id="features" class="bg-rugged-dark py-24 border-y border-rugged-gray">
+            <div class="container mx-auto px-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+                    <div class="p-6 rounded border border-rugged-gray hover:border-amber-600 transition group">
+                        <i class="fas fa-boxes-stacked text-4xl text-olive mb-6 group-hover:scale-110 transition duration-300"></i>
+                        <h3 class="text-2xl font-bold uppercase mb-4">Smart Inventory</h3>
+                        <p class="text-gray-400">Automated calorie calculators and expiry tracking ensure your stockpile never rots. Assign gear to group members instantly.</p>
+                    </div>
+                    <div class="p-6 rounded border border-rugged-gray hover:border-amber-600 transition group">
+                        <i class="fas fa-map-location-dot text-4xl text-amber-600 mb-6 group-hover:scale-110 transition duration-300"></i>
+                        <h3 class="text-2xl font-bold uppercase mb-4">Hazard Mapping</h3>
+                        <p class="text-gray-400">Plot safe havens, resource caches, and danger zones on a tactical map. Visualize your extraction routes.</p>
+                    </div>
+                    <div class="p-6 rounded border border-rugged-gray hover:border-amber-600 transition group">
+                        <i class="fas fa-users-viewfinder text-4xl text-blue-600 mb-6 group-hover:scale-110 transition duration-300"></i>
+                        <h3 class="text-2xl font-bold uppercase mb-4">Group Sync</h3>
+                        <p class="text-gray-400">Manage medical conditions, roles, and loadouts for your entire party. One platform, total situational awareness.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Section -->
+        <div class="py-24 container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold uppercase tracking-tight mb-4">Select Your Loadout</h2>
+                <p class="text-gray-400">Choose the tier that matches your survival probability.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <!-- Free Tier -->
+                <div class="rugged-card p-8 rounded-lg border border-rugged-gray relative">
+                    <h3 class="text-xl font-bold uppercase text-gray-400">Scout</h3>
+                    <div class="text-4xl font-bold my-4">$0 <span class="text-sm text-gray-500 font-normal">/mo</span></div>
+                    <ul class="space-y-3 mb-8 text-sm text-gray-400">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-olive"></i> Basic Inventory (50 items)</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-olive"></i> Local Map Storage</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-olive"></i> 1 Group Profile</li>
+                    </ul>
+                    <button onclick="scrollToLogin()" class="w-full border border-gray-600 hover:border-white text-white font-bold py-3 rounded uppercase text-sm">Initialize</button>
+                </div>
+
+                <!-- Pro Tier -->
+                <div class="rugged-card p-8 rounded-lg border-2 border-amber-600 relative transform md:-translate-y-4 shadow-2xl shadow-amber-900/20">
+                    <div class="absolute top-0 right-0 bg-amber-600 text-black text-xs font-bold px-3 py-1 uppercase rounded-bl">Best Value</div>
+                    <h3 class="text-xl font-bold uppercase text-amber-500">Prepper</h3>
+                    <div class="text-4xl font-bold my-4">$12 <span class="text-sm text-gray-500 font-normal">/mo</span></div>
+                    <ul class="space-y-3 mb-8 text-sm text-gray-300">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-amber-500"></i> Unlimited Inventory</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-amber-500"></i> Cloud Sync & Encrypted Backup</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-amber-500"></i> Advanced Topo Maps</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-amber-500"></i> 5 Group Profiles</li>
+                    </ul>
+                    <button onclick="startPayment('Pro')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded uppercase text-sm">Deploy Now</button>
+                </div>
+
+                <!-- Enterprise Tier -->
+                <div class="rugged-card p-8 rounded-lg border border-rugged-gray relative">
+                    <h3 class="text-xl font-bold uppercase text-blue-500">Bunker King</h3>
+                    <div class="text-4xl font-bold my-4">$49 <span class="text-sm text-gray-500 font-normal">/mo</span></div>
+                    <ul class="space-y-3 mb-8 text-sm text-gray-400">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-blue-500"></i> Everything in Prepper</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-blue-500"></i> Satellite Uplink Mode</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-blue-500"></i> Unlimited Group Size</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-blue-500"></i> Priority Extraction Support</li>
+                    </ul>
+                    <button onclick="alert('Contact sales@prepbughub.com for enterprise licensing.')" class="w-full border border-gray-600 hover:border-white text-white font-bold py-3 rounded uppercase text-sm">Contact Sales</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login Anchor -->
+        <div id="login-anchor" class="bg-rugged-dark py-24 border-t border-rugged-gray">
+            <div class="max-w-md mx-auto px-6">
+                <div class="rugged-card p-8 rounded-lg shadow-2xl border-t-4 border-olive">
+                    <div class="text-center mb-6">
+                        <h2 class="text-2xl font-bold uppercase tracking-widest mono">System Access</h2>
+                    </div>
+                    <div id="login-form">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs uppercase text-gray-500 mb-1">Access Key / Email</label>
+                                <input type="text" id="auth-user" class="w-full bg-rugged-black border border-rugged-gray p-3 rounded text-white focus:outline-none focus:border-olive" placeholder="OPERATOR_01">
+                            </div>
+                            <div>
+                                <label class="block text-xs uppercase text-gray-500 mb-1">Passcode</label>
+                                <input type="password" id="auth-pass" class="w-full bg-rugged-black border border-rugged-gray p-3 rounded text-white focus:outline-none focus:border-olive" placeholder="••••••••">
+                            </div>
+                            <button onclick="handleAuth()" class="w-full bg-olive hover:bg-forest text-white font-bold py-3 rounded transition uppercase tracking-wider">Initialize System</button>
+                            <p class="text-center text-sm text-gray-500 mt-4 cursor-pointer hover:text-amber-600" onclick="toggleAuthMode()">New operator? Create Profile</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-rugged-black border-t border-rugged-gray py-8 text-center text-gray-600 text-xs uppercase">
+            <p>&copy; 2024 PrepBugHub Systems. All rights reserved.</p>
+            <div class="flex justify-center gap-4 mt-4">
+                <a href="#" class="hover:text-amber-600">Privacy Protocol</a>
+                <a href="#" class="hover:text-amber-600">Terms of Survival</a>
+                <a href="#" class="hover:text-amber-600">Affiliate Program</a>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        function scrollToLogin() {
+            document.getElementById('login-anchor').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function startPayment(tier) {
+            // Simulate payment for demo - in production, this would redirect to Stripe
+            if (confirm(`Start ${tier} subscription? This will redirect to secure payment.`)) {
+                // For demo, we'll simulate the upgrade
+                state.userTier = tier;
+                localStorage.setItem('pbh_tier', tier);
+                alert(`Welcome to ${tier} status! In production, you'd complete payment via Stripe.`);
+                scrollToLogin();
+            }
+        }
+    </script>
+
+    <!-- Main App Container (Hidden by default) -->
+    <div id="app-container" class="hidden flex flex-col h-screen overflow-hidden">
+        
+        <!-- Header -->
+        <header class="bg-rugged-dark border-b border-rugged-gray p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-shield-halved text-amber-600 text-xl"></i>
+                <span class="font-bold tracking-tighter text-xl mono uppercase">PrepBugHub <span class="text-xs text-gray-500">v1.0</span></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p id="nav-username" class="text-sm font-bold">OPERATOR</p>
+                    <p id="nav-tier-badge" class="text-[10px] text-gray-500 uppercase">SCOUT TIER</p>
+                </div>
+                <button onclick="openModal('upgrade')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-wider hidden sm:block">Upgrade Plan</button>
+                <button onclick="logout()" class="text-gray-400 hover:text-red-500"><i class="fas fa-power-off"></i></button>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden">
+            <!-- Sidebar Navigation -->
+            <nav class="w-20 md:w-64 bg-rugged-dark border-r border-rugged-gray flex flex-col overflow-y-auto">
+                <div class="flex-1 py-4">
+                    <button onclick="switchTab('dashboard')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray text-amber-600" data-tab="dashboard">
+                        <i class="fas fa-layer-group w-6"></i> <span class="hidden md:inline font-semibold">Dashboard</span>
+                    </button>
+                    <button onclick="switchTab('inventory')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray" data-tab="inventory">
+                        <i class="fas fa-boxes-stacked w-6"></i> <span class="hidden md:inline font-semibold">Inventory</span>
+                    </button>
+                    <button onclick="switchTab('checklists')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray" data-tab="checklists">
+                        <i class="fas fa-list-check w-6"></i> <span class="hidden md:inline font-semibold">Checklists</span>
+                    </button>
+                    <button onclick="switchTab('meals')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray" data-tab="meals">
+                        <i class="fas fa-utensils w-6"></i> <span class="hidden md:inline font-semibold">Meal Planner</span>
+                    </button>
+                    <button onclick="switchTab('guides')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray" data-tab="guides">
+                        <i class="fas fa-book-skull w-6"></i> <span class="hidden md:inline font-semibold">Survival Guides</span>
+                    </button>
+                    <button onclick="switchTab('map')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray" data-tab="map">
+                        <i class="fas fa-map-location-dot w-6"></i> <span class="hidden md:inline font-semibold">Hazard Map</span>
+                    </button>
+                    <button onclick="switchTab('group')" class="nav-btn w-full p-4 flex items-center gap-4 hover:bg-rugged-gray" data-tab="group">
+                        <i class="fas fa-users-rays w-6"></i> <span class="hidden md:inline font-semibold">Group & Profile</span>
+                    </button>
+                </div>
+                <div class="p-4 border-t border-rugged-gray">
+                    <button onclick="switchTab('reminders')" class="nav-btn w-full p-2 flex items-center gap-3 hover:text-amber-600 text-sm" data-tab="reminders">
+                        <i class="fas fa-bell"></i> <span class="hidden md:inline">Alerts</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Main Content Area -->
+            <main id="content-area" class="flex-1 overflow-y-auto p-4 md:p-8 bg-rugged-black">
+                <!-- Content injected here by JS -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-container" class="hidden fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-4">
+        <div id="modal-content" class="bg-rugged-dark rounded-lg w-full max-w-lg p-6 border border-rugged-gray shadow-2xl relative">
+            <!-- Modal Body injected by JS -->
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+    <script>
+        // --- Firebase Configuration ---
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "prepbughub.firebaseapp.com",
+            projectId: "prepbughub",
+            storageBucket: "prepbughub.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef"
+        };
+        
+        // Initialize Firebase (wrapped in try-catch to allow demo to work without real keys)
+        let db = null;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            console.log("Firebase Initialized");
+        } catch (e) {
+            console.warn("Firebase not connected - running in Local Offline Mode");
+        }
+
+        // --- Stripe Configuration ---
+        const stripe = Stripe('pk_test_51234567890abcdef'); 
+        
+        // --- State Management ---
+        let state = {
+            currentUser: null,
+            licenseKey: null,
+            userTier: 'Free', // 'Free', 'Pro', 'Enterprise'
+            inventory: [
+                { id: 1, name: 'Rice (White)', category: 'Food', qty: 50, unit: 'lbs', calories: 1600, expiry: '2028-12-01', assignee: 'All' },
+                { id: 2, name: 'Bottled Water', category: 'Water', qty: 24, unit: 'gallons', calories: 0, expiry: '2025-06-15', assignee: 'All' },
+                { id: 3, name: 'Gasoline', category: 'Fuel', qty: 20, unit: 'gallons', calories: 0, expiry: '2024-05-20', assignee: 'Admin' },
+                { id: 4, name: '9mm Ammo', category: 'Ammo', qty: 500, unit: 'rounds', calories: 0, expiry: '', assignee: 'John' },
+                { id: 5, name: 'IFAK Kit', category: 'Medical', qty: 2, unit: 'kits', calories: 0, expiry: '2026-01-01', assignee: 'Sarah' }
+            ],
+            checklists: [
+                { id: 1, title: '72-Hour Bug Out Bag (FEMA)', items: [
+                    { id: 101, text: 'Water (1 gallon per person per day)', done: true },
+                    { id: 102, text: 'Non-perishable food (3-day supply)', done: false },
+                    { id: 103, text: 'Battery-powered or hand crank radio', done: true },
+                    { id: 104, text: 'First Aid Kit', done: true },
+                    { id: 105, text: 'Dust mask and plastic sheeting', done: false },
+                    { id: 106, text: 'Local maps', done: false }
+                ]},
+                { id: 2, title: 'Home Fortification', items: [
+                    { id: 201, text: 'Reinforce door frames with 3-inch screws', done: false },
+                    { id: 202, text: 'Apply security film to ground-level windows', done: true },
+                    { id: 203, text: 'Install motion-sensor perimeter lighting', done: false },
+                    { id: 204, text: 'Secondary locking pins on sliding doors', done: false }
+                ]}
+            ],
+            meals: [
+                { id: 1, name: 'Rice & Beans Casserole', ingredients: ['Rice', 'Canned Beans', 'Water'], cals: 600, instructions: 'Boil water, add rice, simmer for 20 mins. Mix in beans.' },
+                { id: 2, name: 'Oatmeal Surprise', ingredients: ['Oats', 'Dehydrated Fruit', 'Water'], cals: 450, instructions: 'Heat water, add oats and fruit. Let sit 5 mins.' }
+            ],
+            guides: [
+                { id: 1, title: 'Fire Starting: Campfire vs Rocket Stove', category: 'Fire', content: 'Campfires are good for heat and morale but inefficient for cooking. Rocket stoves use less fuel and produce high heat with little smoke. Steps: 1. Gather tinder... 2. Build structure...' },
+                { id: 2, title: 'Water Purification Methods', category: 'Water', content: 'Boiling is safest. Filtration removes sediment. Bleach (8 drops per gallon) works in emergency. Distillation is slow but pure.' },
+                { id: 3, title: 'Post-Disaster Sanitation & Hygiene', category: 'Sanitation', content: 'Maintaining hygiene prevents disease outbreaks. 1. Set up a two-bucket system (liquids/solids). 2. Use sawdust or lime to manage odors. 3. Wash hands with sterilized water or sanitizer before meals.' }
+            ],
+            reminders: [
+                { id: 1, text: 'Rotate Gasoline Supply', date: '2024-04-20', active: true },
+                { id: 2, text: 'Check medical expiry dates', date: '2024-03-01', active: true }
+            ],
+            markers: [
+                { id: 1, lat: 40.7128, lng: -74.006, type: 'Hazard', desc: 'Flood Prone Zone', risk: 'High' },
+                { id: 2, lat: 40.7306, lng: -73.9352, type: 'Safe', desc: 'Secure Bunker Site', risk: 'Low' }
+            ],
+            group: [
+                { id: 1, name: 'John Doe', role: 'Security', medical: 'N/A', meds: 'None' },
+                { id: 2, name: 'Sarah Doe', role: 'Medic', medical: 'Asthma', meds: 'Inhaler' }
+            ],
+            settings: {
+                currentTab: 'dashboard'
+            }
+        };
+
+        // --- Auth Functions ---
+        function handleAuth() {
+            const user = document.getElementById('auth-user').value;
+            const pass = document.getElementById('auth-pass').value;
+            
+            if (user) {
+                // SIMPLE LICENSE CHECK (For Shopify/Gumroad fulfillment)
+                // If the "Passcode" matches a specific pattern (e.g., PRO-XXXX), upgrade them
+                if (pass && pass.startsWith('PRO-')) {
+                    state.userTier = 'Pro';
+                    state.licenseKey = pass;
+                    localStorage.setItem('pbh_tier', 'Pro');
+                    alert("License Key Verified: Pro Features Unlocked.");
+                }
+
+                state.currentUser = user;
+                localStorage.setItem('pbh_user', user);
+                
+                // Load Subscription Tier (fallback to storage)
+                if (state.userTier !== 'Pro') {
+                    state.userTier = localStorage.getItem('pbh_tier') || 'Free';
+                }
+                
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                
+                updateHeaderInfo();
+                initApp();
+            }
+        }
+
+        function updateHeaderInfo() {
+            document.getElementById('nav-username').innerText = state.currentUser.toUpperCase();
+            
+            const badge = document.getElementById('nav-tier-badge');
+            if (badge) {
+                badge.innerText = state.userTier === 'Free' ? 'SCOUT TIER' : (state.userTier === 'Pro' ? 'PREPPER PRO' : 'BUNKER KING');
+                badge.className = state.userTier === 'Free' ? 'text-[10px] text-gray-500 uppercase' : 'text-[10px] text-amber-500 uppercase font-bold';
+            }
+        }
+
+        async function processSubscription(tier) {
+            const btn = document.getElementById('sub-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Processing...";
+            btn.disabled = true;
+
+            try {
+                // Create a checkout session
+                const response = await fetch('/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tier: tier,
+                        userId: state.currentUser || 'anonymous'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+
+                const session = await response.json();
+
+                // Redirect to Stripe Checkout
+                const result = await stripe.redirectToCheckout({
+                    sessionId: session.id
+                });
+
+                if (result.error) {
+                    throw new Error(result.error.message);
+                }
+
+            } catch (error) {
+                console.error('Payment error:', error);
+                // Fallback to simulation for demo purposes
+                btn.innerText = "Simulating Payment...";
+                setTimeout(() => {
+                    state.userTier = tier;
+                    localStorage.setItem('pbh_tier', tier);
+                    alert(`Welcome to ${tier} status, Operator. Systems upgraded.`);
+                    closeModal();
+                    updateHeaderInfo();
+                    renderTab();
+                    saveState();
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }, 1500);
+            }
+        }
+
+        function toggleAuthMode() {
+            alert("Registration simulated. Just enter any username to continue.");
+        }
+
+        function logout() {
+            state.currentUser = null;
+            localStorage.removeItem('pbh_user');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('app-container').classList.add('hidden');
+        }
+
+        // --- Core Navigation ---
+        function switchTab(tabId) {
+            state.settings.currentTab = tabId;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-amber-600', 'bg-rugged-gray', 'border-l-4', 'border-amber-600');
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('text-amber-600', 'bg-rugged-gray', 'border-l-4', 'border-amber-600');
+                }
+            });
+            renderTab();
+            saveState();
+        }
+
+        // --- Render Logic ---
+        function renderTab() {
+            const container = document.getElementById('content-area');
+            const tab = state.settings.currentTab;
+            
+            let html = '';
+
+            switch(tab) {
+                case 'dashboard':
+                    html = renderDashboard();
+                    break;
+                case 'inventory':
+                    html = renderInventory();
+                    break;
+                case 'checklists':
+                    html = renderChecklists();
+                    break;
+                case 'meals':
+                    html = renderMeals();
+                    break;
+                case 'guides':
+                    html = renderGuides();
+                    break;
+                case 'reminders':
+                    html = renderReminders();
+                    break;
+                case 'map':
+                    html = renderMapContainer();
+                    break;
+                case 'group':
+                    html = renderGroup();
+                    break;
+            }
+
+            container.innerHTML = html;
+            if (tab === 'map') initLeaflet();
+        }
+
+        function renderDashboard() {
+            const totalCals = state.inventory.reduce((acc, item) => acc + (item.calories * item.qty), 0);
+            const lowStock = state.inventory.filter(i => i.qty < 5);
+            const activeReminders = state.reminders.filter(r => r.active).length;
+
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="rugged-card p-6 rounded shadow">
+                        <p class="text-gray-400 text-xs uppercase font-bold mb-2">Total Food Reserve</p>
+                        <h3 class="text-3xl font-bold mono text-amber-500">${(totalCals / 2500).toFixed(1)} <span class="text-sm text-gray-400">Days</span></h3>
+                        <p class="text-[10px] text-gray-500 mt-2">Based on 2.5k cal/day/person</p>
+                    </div>
+                    <div class="rugged-card p-6 rounded shadow border-l-4 border-blue-600">
+                        <p class="text-gray-400 text-xs uppercase font-bold mb-2">Water Supply</p>
+                        <h3 class="text-3xl font-bold mono text-blue-500">${state.inventory.find(i => i.category === 'Water')?.qty || 0} <span class="text-sm text-gray-400">Gallons</span></h3>
+                        <p class="text-[10px] text-gray-500 mt-2">Target: 1 gal/day/person</p>
+                    </div>
+                    <div class="rugged-card p-6 rounded shadow border-l-4 border-red-800">
+                        <p class="text-gray-400 text-xs uppercase font-bold mb-2">Critical Alerts</p>
+                        <h3 class="text-3xl font-bold mono text-red-600">${lowStock.length}</h3>
+                        <p class="text-[10px] text-gray-500 mt-2">Low stock items detected</p>
+                    </div>
+                    <div class="rugged-card p-6 rounded shadow border-l-4 border-amber-600">
+                        <p class="text-gray-400 text-xs uppercase font-bold mb-2">Active Reminders</p>
+                        <h3 class="text-3xl font-bold mono text-amber-600">${activeReminders}</h3>
+                        <p class="text-[10px] text-gray-500 mt-2">Pending maintenance tasks</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="rugged-card p-6 rounded">
+                            <h4 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fas fa-triangle-exclamation text-amber-600"></i> Stock Alerts</h4>
+                            <div class="space-y-3">
+                                ${lowStock.map(i => `
+                                    <div class="flex justify-between items-center bg-rugged-black p-3 rounded border border-rugged-gray">
+                                        <span class="font-bold">${i.name}</span>
+                                        <span class="text-red-500 mono font-bold">${i.qty} ${i.unit} LEFT</span>
+                                    </div>
+                                `).join('') || '<p class="text-gray-500 text-sm">All supplies above threshold.</p>'}
+                            </div>
+                        </div>
+                        
+                        <div class="rugged-card p-6 rounded">
+                            <h4 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fas fa-list-check text-olive"></i> Checklist Progress</h4>
+                            <div class="space-y-4">
+                                ${state.checklists.map(c => {
+                                    const completed = c.items.filter(i => i.done).length;
+                                    const perc = (completed / c.items.length) * 100;
+                                    return `
+                                        <div>
+                                            <div class="flex justify-between text-xs mb-1"><span>${c.title}</span> <span>${Math.round(perc)}%</span></div>
+                                            <div class="w-full bg-rugged-black rounded-full h-2">
+                                                <div class="bg-olive h-2 rounded-full" style="width: ${perc}%"></div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rugged-card p-6 rounded border-l-4 border-amber-600">
+                            <h4 class="text-lg font-bold mb-4">Quick Actions</h4>
+                            <div class="flex flex-col gap-2">
+                                <button onclick="openModal('addInventory')" class="bg-rugged-gray hover:bg-olive p-3 rounded text-left text-sm flex items-center gap-2 transition"><i class="fas fa-plus"></i> Add Supplies</button>
+                                <button onclick="switchTab('map')" class="bg-rugged-gray hover:bg-olive p-3 rounded text-left text-sm flex items-center gap-2 transition"><i class="fas fa-location-crosshairs"></i> Mark Hazard</button>
+                                <button onclick="openModal('addReminder')" class="bg-rugged-gray hover:bg-olive p-3 rounded text-left text-sm flex items-center gap-2 transition"><i class="fas fa-bell"></i> Set Alert</button>
+                                <button onclick="syncToCloud()" class="bg-rugged-gray hover:bg-blue-900/50 p-3 rounded text-left text-sm flex items-center gap-2 transition group">
+                                    <i class="fas ${state.userTier !== 'Free' ? 'fa-cloud-arrow-up text-blue-500' : 'fa-lock text-gray-500'}"></i> 
+                                    <span class="${state.userTier !== 'Free' ? 'text-gray-200' : 'text-gray-500 group-hover:text-gray-300'}">Cloud Backup & Sync</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderInventory() {
+            const categories = [...new Set(state.inventory.map(i => i.category))];
+            const itemCount = state.inventory.length;
+            const isFree = state.userTier === 'Free';
+            const limit = 50;
+            const isFull = isFree && itemCount >= limit;
+
+            return `
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold mono uppercase">Central Inventory</h2>
+                        ${isFree ? `<p class="text-xs text-gray-500 mt-1">Plan Limit: <span class="${isFull ? 'text-red-500 font-bold' : 'text-olive'}">${itemCount} / ${limit} Items</span> <span class="text-gray-600">(Upgrade for Unlimited)</span></p>` : '<p class="text-xs text-amber-500 mt-1 font-bold"><i class="fas fa-infinity"></i> Unlimited Storage Active</p>'}
+                    </div>
+                    <button onclick="${isFull ? "openModal('upgrade')" : "openModal('addInventory')"}" class="${isFull ? 'bg-gray-700 cursor-not-allowed' : 'bg-olive hover:bg-forest'} px-6 py-2 rounded font-bold transition shadow-lg"><i class="fas ${isFull ? 'fa-lock' : 'fa-plus'} mr-2"></i> Add Item</button>
+                </div>
+
+                <div class="grid grid-cols-1 gap-8">
+                    ${categories.map(cat => `
+                        <div class="rugged-card rounded-lg overflow-hidden">
+                            <div class="bg-rugged-gray p-3 flex justify-between items-center border-b border-rugged-gray">
+                                <h3 class="font-bold uppercase tracking-widest text-amber-500 flex items-center gap-2">
+                                    ${getCatIcon(cat)} ${cat}
+                                </h3>
+                                <span class="text-xs text-gray-400 font-mono">${state.inventory.filter(i => i.category === cat).length} items</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead>
+                                        <tr class="text-[10px] uppercase text-gray-500 border-b border-rugged-gray">
+                                            <th class="p-4">Item Name</th>
+                                            <th class="p-4">Quantity</th>
+                                            <th class="p-4">Expiry</th>
+                                            <th class="p-4">Assignee</th>
+                                            <th class="p-4 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-rugged-gray">
+                                        ${state.inventory.filter(i => i.category === cat).map(item => `
+                                            <tr class="hover:bg-rugged-black/50 transition">
+                                                <td class="p-4 font-semibold">${item.name}</td>
+                                                <td class="p-4 mono font-bold ${item.qty < 5 ? 'text-red-500' : 'text-green-500'}">${item.qty} ${item.unit}</td>
+                                                <td class="p-4 text-sm text-gray-400">${item.expiry || '--'}</td>
+                                                <td class="p-4"><span class="bg-rugged-gray px-2 py-1 rounded text-[10px] uppercase font-bold">${item.assignee}</span></td>
+                                                <td class="p-4 text-right">
+                                                    <button onclick="editInventory(${item.id})" class="text-gray-500 hover:text-white mr-3"><i class="fas fa-edit"></i></button>
+                                                    <button onclick="deleteInventory(${item.id})" class="text-gray-500 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function getCatIcon(cat) {
+            const icons = { 'Food': 'fa-bowl-food', 'Water': 'fa-faucet-drip', 'Fuel': 'fa-gas-pump', 'Ammo': 'fa-gun', 'Medical': 'fa-kit-medical', 'Other': 'fa-gear' };
+            return `<i class="fas ${icons[cat] || 'fa-box'}"></i>`;
+        }
+
+        function renderChecklists() {
+            return `
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold mono uppercase">Checklists</h2>
+                    <button onclick="openModal('addChecklist')" class="bg-olive px-6 py-2 rounded font-bold hover:bg-forest transition"><i class="fas fa-plus mr-2"></i> New Checklist</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    ${state.checklists.map(cl => `
+                        <div class="rugged-card p-6 rounded shadow">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold text-amber-500 uppercase">${cl.title}</h3>
+                                <button onclick="deleteChecklist(${cl.id})" class="text-gray-500 hover:text-red-500"><i class="fas fa-times"></i></button>
+                            </div>
+                            <div class="space-y-3">
+                                ${cl.items.map(item => `
+                                    <label class="flex items-center gap-3 p-2 hover:bg-rugged-black rounded cursor-pointer transition">
+                                        <input type="checkbox" onchange="toggleCheckItem(${cl.id}, ${item.id})" ${item.done ? 'checked' : ''} class="w-5 h-5 accent-olive bg-rugged-black border-rugged-gray">
+                                        <span class="${item.done ? 'line-through text-gray-600' : 'text-gray-300'}">${item.text}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <div class="mt-6">
+                                <div class="flex gap-2">
+                                    <input type="text" id="new-item-${cl.id}" class="flex-1 bg-rugged-black border border-rugged-gray p-2 rounded text-sm" placeholder="Add custom item...">
+                                    <button onclick="addCheckItem(${cl.id})" class="bg-rugged-gray hover:bg-olive px-3 rounded"><i class="fas fa-plus"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderMeals() {
+            return `
+                <h2 class="text-3xl font-bold mono uppercase mb-4">Meal Planner</h2>
+                <p class="text-gray-500 mb-8">Sustainment plans based on current inventory levels.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${state.meals.map(meal => `
+                        <div class="rugged-card p-6 rounded flex flex-col">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-amber-500">${meal.name}</h3>
+                                <span class="bg-rugged-gray px-2 py-1 rounded text-xs mono text-amber-600">${meal.cals} CAL</span>
+                            </div>
+                            <div class="mb-4">
+                                <p class="text-xs font-bold uppercase text-gray-500 mb-2">Ingredients</p>
+                                <div class="flex flex-wrap gap-2">
+                                    ${meal.ingredients.map(ing => `<span class="bg-rugged-black border border-rugged-gray px-2 py-1 rounded text-[10px]">${ing}</span>`).join('')}
+                                </div>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-xs font-bold uppercase text-gray-500 mb-2">Preparation</p>
+                                <p class="text-sm text-gray-400 italic">"${meal.instructions}"</p>
+                            </div>
+                            <button class="mt-6 w-full py-2 bg-rugged-gray hover:bg-olive text-xs uppercase font-bold tracking-widest rounded transition">Consume / Log</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderGuides() {
+            return `
+                <div class="flex flex-col md:flex-row justify-between mb-8 gap-4">
+                    <h2 class="text-3xl font-bold mono uppercase">Survival Knowledge Base</h2>
+                    <div class="relative w-full md:w-64">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-500"></i>
+                        <input type="text" placeholder="Search guides..." class="w-full bg-rugged-dark border border-rugged-gray p-2 pl-10 rounded">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    ${state.guides.map(guide => `
+                        <div class="rugged-card p-6 rounded group cursor-pointer hover:border-amber-600 transition">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="bg-amber-600/20 text-amber-600 p-2 rounded"><i class="fas fa-book-open"></i></span>
+                                <span class="text-xs font-bold uppercase text-olive">${guide.category}</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3 group-hover:text-amber-500 transition">${guide.title}</h3>
+                            <p class="text-gray-400 text-sm line-clamp-3">${guide.content}</p>
+                            <div class="mt-4 text-xs font-bold text-amber-600 uppercase flex items-center gap-2">
+                                Read Full Article <i class="fas fa-arrow-right text-[10px]"></i>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderReminders() {
+            return `
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold mono uppercase">Alerts & Maintenance</h2>
+                    <button onclick="openModal('addReminder')" class="bg-olive px-6 py-2 rounded font-bold hover:bg-forest transition"><i class="fas fa-plus mr-2"></i> Set Reminder</button>
+                </div>
+
+                <div class="space-y-4 max-w-2xl">
+                    ${state.reminders.map(r => `
+                        <div class="rugged-card p-4 rounded flex items-center justify-between border-l-4 ${r.active ? 'border-amber-600' : 'border-gray-600 opacity-50'}">
+                            <div class="flex items-center gap-4">
+                                <i class="fas ${r.active ? 'fa-bell text-amber-500' : 'fa-bell-slash text-gray-500'}"></i>
+                                <div>
+                                    <p class="font-bold">${r.text}</p>
+                                    <p class="text-xs text-gray-500">Target Date: ${r.date}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="toggleReminder(${r.id})" class="text-sm p-2 hover:text-white"><i class="fas ${r.active ? 'fa-check' : 'fa-rotate-left'}"></i></button>
+                                <button onclick="deleteReminder(${r.id})" class="text-sm p-2 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `).join('') || '<p class="text-gray-500">No active alerts.</p>'}
+                </div>
+            `;
+        }
+
+        function renderMapContainer() {
+            const isPro = state.userTier !== 'Free';
+            return `
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <h2 class="text-3xl font-bold mono uppercase">Hazard & Safe Zones</h2>
+                        <div class="flex gap-2 mt-2">
+                             <button onclick="${isPro ? "alert('Satellite Uplink Active. Downloading High-Res Imagery...')" : "openModal('upgrade')"}" class="text-[10px] bg-rugged-gray hover:bg-amber-900 border border-gray-600 px-2 py-1 rounded uppercase tracking-wider flex items-center gap-1">
+                                <i class="fas ${isPro ? 'fa-satellite-dish text-green-500' : 'fa-lock text-gray-500'}"></i> Satellite Uplink
+                            </button>
+                            <button onclick="${isPro ? "alert('Topo Lines Loaded.')" : "openModal('upgrade')"}" class="text-[10px] bg-rugged-gray hover:bg-amber-900 border border-gray-600 px-2 py-1 rounded uppercase tracking-wider flex items-center gap-1">
+                                <i class="fas ${isPro ? 'fa-mountain text-green-500' : 'fa-lock text-gray-500'}"></i> Topo Mode
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 hidden sm:block">Click map to add markers</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <div class="lg:col-span-3">
+                        <div id="map"></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="rugged-card p-4 rounded">
+                            <h4 class="font-bold uppercase text-xs mb-4 text-gray-500">Legend</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-600"></span> Hazard Zone</div>
+                                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-600"></span> Safe Haven</div>
+                                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-600"></span> Resource Cache</div>
+                            </div>
+                        </div>
+                        <div class="rugged-card p-4 rounded h-[290px] overflow-y-auto">
+                            <h4 class="font-bold uppercase text-xs mb-4 text-gray-500">Saved Locations</h4>
+                            <div class="space-y-3">
+                                ${state.markers.map(m => `
+                                    <div class="text-xs border-b border-rugged-gray pb-2">
+                                        <p class="font-bold text-amber-500">${m.desc}</p>
+                                        <p class="text-gray-500 uppercase text-[10px]">${m.type} | Risk: ${m.risk}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGroup() {
+            return `
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold mono uppercase">Group Profile</h2>
+                    <button onclick="openModal('addGroupMember')" class="bg-olive px-6 py-2 rounded font-bold hover:bg-forest transition"><i class="fas fa-user-plus mr-2"></i> Add Member</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    ${state.group.map(m => `
+                        <div class="rugged-card p-6 rounded flex items-start gap-4">
+                            <div class="w-16 h-16 bg-rugged-gray rounded flex items-center justify-center text-2xl text-amber-500">
+                                <i class="fas fa-user-ninja"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="text-xl font-bold text-white mb-1">${m.name}</h3>
+                                <p class="text-xs font-bold text-olive uppercase tracking-widest mb-3">${m.role}</p>
+                                <div class="grid grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <p class="text-[10px] uppercase text-gray-500 font-bold">Conditions</p>
+                                        <p class="${m.medical === 'N/A' ? 'text-gray-400' : 'text-red-500'}">${m.medical}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] uppercase text-gray-500 font-bold">Medications</p>
+                                        <p class="text-gray-400">${m.meds}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="mt-12 p-6 border border-red-900/30 rounded bg-red-900/10">
+                    <h3 class="text-red-500 font-bold mb-2 uppercase text-sm">Danger Zone</h3>
+                    <p class="text-xs text-gray-500 mb-4">Wiping system data is irreversible. All inventory, maps, and logs will be purged.</p>
+                    <button onclick="resetSystem()" class="border border-red-500 text-red-500 hover:bg-red-500 hover:text-white px-4 py-2 rounded text-xs font-bold transition">PURGE ALL SYSTEM DATA</button>
+                </div>
+            `;
+        }
+
+        function resetSystem() {
+            if (confirm("CRITICAL: This will delete all your data. Are you sure?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // --- Data Operations ---
+        function toggleCheckItem(listId, itemId) {
+            const list = state.checklists.find(l => l.id === listId);
+            const item = list.items.find(i => i.id === itemId);
+            item.done = !item.done;
+            renderTab();
+            saveState();
+        }
+
+        function addCheckItem(listId) {
+            const input = document.getElementById(`new-item-${listId}`);
+            if (!input.value) return;
+            const list = state.checklists.find(l => l.id === listId);
+            list.items.push({ id: Date.now(), text: input.value, done: false });
+            input.value = '';
+            renderTab();
+            saveState();
+        }
+
+        function deleteChecklist(id) {
+            state.checklists = state.checklists.filter(c => c.id !== id);
+            renderTab();
+            saveState();
+        }
+
+        function deleteInventory(id) {
+            state.inventory = state.inventory.filter(i => i.id !== id);
+            renderTab();
+            saveState();
+        }
+
+        function toggleReminder(id) {
+            const r = state.reminders.find(rem => rem.id === id);
+            r.active = !r.active;
+            renderTab();
+            saveState();
+        }
+
+        function deleteReminder(id) {
+            state.reminders = state.reminders.filter(r => r.id !== id);
+            renderTab();
+            saveState();
+        }
+
+        // --- Modal Logic ---
+        function openModal(type) {
+            const modal = document.getElementById('modal-container');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('hidden');
+
+            let inner = '';
+            switch(type) {
+                case 'addInventory':
+                    inner = `
+                        <h3 class="text-xl font-bold mb-4 uppercase tracking-wider">Log Supplies</h3>
+                        <div class="space-y-4">
+                            <input id="inv-name" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Item Name">
+                            <div class="flex gap-4">
+                                <select id="inv-cat" class="flex-1 bg-rugged-black border border-rugged-gray p-2 rounded text-white">
+                                    <option>Food</option><option>Water</option><option>Fuel</option><option>Ammo</option><option>Medical</option><option>Other</option>
+                                </select>
+                                <input id="inv-qty" type="number" class="w-24 bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Qty">
+                                <input id="inv-unit" class="w-24 bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Unit">
+                            </div>
+                            <input id="inv-cal" type="number" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Calories per unit (if food)">
+                            <input id="inv-expiry" type="date" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white">
+                            <div class="flex gap-2">
+                                <button onclick="saveInventory()" class="flex-1 bg-olive p-2 rounded font-bold uppercase">Save Entry</button>
+                                <button onclick="closeModal()" class="flex-1 bg-rugged-gray p-2 rounded font-bold uppercase">Cancel</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'addChecklist':
+                    inner = `
+                        <h3 class="text-xl font-bold mb-4 uppercase tracking-wider">Create Checklist</h3>
+                        <div class="space-y-4">
+                            <input id="cl-title" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Checklist Title (e.g. Bug Out Bag)">
+                            <div class="flex gap-2">
+                                <button onclick="saveChecklist()" class="flex-1 bg-olive p-2 rounded font-bold uppercase">Create</button>
+                                <button onclick="closeModal()" class="flex-1 bg-rugged-gray p-2 rounded font-bold uppercase">Cancel</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'addReminder':
+                    inner = `
+                        <h3 class="text-xl font-bold mb-4 uppercase tracking-wider">New Alert</h3>
+                        <div class="space-y-4">
+                            <input id="rem-text" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Reminder Description">
+                            <input id="rem-date" type="date" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white">
+                            <div class="flex gap-2">
+                                <button onclick="saveReminder()" class="flex-1 bg-olive p-2 rounded font-bold uppercase">Set Alert</button>
+                                <button onclick="closeModal()" class="flex-1 bg-rugged-gray p-2 rounded font-bold uppercase">Cancel</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'addGroupMember':
+                    inner = `
+                        <h3 class="text-xl font-bold mb-4 uppercase tracking-wider">Add Team Member</h3>
+                        <div class="space-y-4">
+                            <input id="gm-name" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Full Name">
+                            <input id="gm-role" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Role (e.g. Security, Medic)">
+                            <input id="gm-med" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Medical Conditions">
+                            <input id="gm-meds" class="w-full bg-rugged-black border border-rugged-gray p-2 rounded text-white" placeholder="Current Medications">
+                            <div class="flex gap-2">
+                                <button onclick="saveGroupMember()" class="flex-1 bg-olive p-2 rounded font-bold uppercase">Add</button>
+                                <button onclick="closeModal()" class="flex-1 bg-rugged-gray p-2 rounded font-bold uppercase">Cancel</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'upgrade':
+                    inner = `
+                        <div class="text-center">
+                            <i class="fas fa-crown text-5xl text-amber-500 mb-4"></i>
+                            <h3 class="text-2xl font-bold mb-2 uppercase tracking-wider text-white">Upgrade to Prepper Pro</h3>
+                            <p class="text-gray-400 mb-6">Unlock the full potential of your survival system.</p>
+                            
+                            <div class="bg-rugged-black p-4 rounded text-left mb-6 space-y-3">
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-check-circle text-olive"></i>
+                                    <span>Cloud Sync & Encrypted Backup</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-check-circle text-olive"></i>
+                                    <span>Offline Topographic Maps</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-check-circle text-olive"></i>
+                                    <span>Advanced Meal Analytics</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-check-circle text-olive"></i>
+                                    <span>Priority Support Channel</span>
+                                </div>
+                            </div>
+
+                            <button id="sub-btn" onclick="processSubscription('Pro')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded uppercase tracking-wider mb-3">
+                                Subscribe - $12/mo
+                            </button>
+                            <button onclick="closeModal()" class="text-gray-500 hover:text-white text-sm">Maybe Later</button>
+                        </div>
+                    `;
+                    break;
+            }
+            content.innerHTML = inner;
+        }
+
+        function closeModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+        }
+
+        function saveInventory() {
+            const item = {
+                id: Date.now(),
+                name: document.getElementById('inv-name').value,
+                category: document.getElementById('inv-cat').value,
+                qty: parseFloat(document.getElementById('inv-qty').value) || 0,
+                unit: document.getElementById('inv-unit').value,
+                calories: parseFloat(document.getElementById('inv-cal').value) || 0,
+                expiry: document.getElementById('inv-expiry').value,
+                assignee: 'All'
+            };
+            state.inventory.push(item);
+            closeModal();
+            renderTab();
+            saveState();
+        }
+
+        function saveChecklist() {
+            const cl = {
+                id: Date.now(),
+                title: document.getElementById('cl-title').value,
+                items: []
+            };
+            state.checklists.push(cl);
+            closeModal();
+            renderTab();
+            saveState();
+        }
+
+        function saveReminder() {
+            const rem = {
+                id: Date.now(),
+                text: document.getElementById('rem-text').value,
+                date: document.getElementById('rem-date').value,
+                active: true
+            };
+            state.reminders.push(rem);
+            closeModal();
+            renderTab();
+            saveState();
+        }
+
+        function saveGroupMember() {
+            const member = {
+                id: Date.now(),
+                name: document.getElementById('gm-name').value,
+                role: document.getElementById('gm-role').value,
+                medical: document.getElementById('gm-med').value || 'N/A',
+                meds: document.getElementById('gm-meds').value || 'None'
+            };
+            state.group.push(member);
+            closeModal();
+            renderTab();
+            saveState();
+        }
+
+        function editInventory(id) {
+            const item = state.inventory.find(i => i.id === id);
+            openModal('addInventory');
+            // Wait for modal to render then fill data
+            setTimeout(() => {
+                document.getElementById('inv-name').value = item.name;
+                document.getElementById('inv-cat').value = item.category;
+                document.getElementById('inv-qty').value = item.qty;
+                document.getElementById('inv-unit').value = item.unit;
+                document.getElementById('inv-cal').value = item.calories;
+                document.getElementById('inv-expiry').value = item.expiry;
+                
+                // Change save button to update
+                const btn = document.querySelector('[onclick="saveInventory()"]');
+                btn.innerText = "Update Entry";
+                btn.onclick = () => updateInventory(id);
+            }, 10);
+        }
+
+        function updateInventory(id) {
+            const index = state.inventory.findIndex(i => i.id === id);
+            state.inventory[index] = {
+                ...state.inventory[index],
+                name: document.getElementById('inv-name').value,
+                category: document.getElementById('inv-cat').value,
+                qty: parseFloat(document.getElementById('inv-qty').value) || 0,
+                unit: document.getElementById('inv-unit').value,
+                calories: parseFloat(document.getElementById('inv-cal').value) || 0,
+                expiry: document.getElementById('inv-expiry').value,
+            };
+            closeModal();
+            renderTab();
+            saveState();
+        }
+
+        // --- Map Setup ---
+        let leafletMap = null;
+        function initLeaflet() {
+            if (leafletMap) leafletMap.remove();
+            
+            // Default view (NY coordinates from initial state)
+            leafletMap = L.map('map').setView([40.7128, -74.006], 12);
+            
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(leafletMap);
+
+            state.markers.forEach(m => {
+                const color = m.type === 'Hazard' ? '#991b1b' : (m.type === 'Safe' ? '#4b5320' : '#1e40af');
+                const marker = L.circleMarker([m.lat, m.lng], {
+                    radius: 10,
+                    fillColor: color,
+                    color: "#000",
+                    weight: 1,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(leafletMap);
+                marker.bindPopup(`<b>${m.desc}</b><br>Type: ${m.type}<br>Risk: ${m.risk}`);
+            });
+
+            leafletMap.on('click', function(e) {
+                const desc = prompt("Enter location description:");
+                if (desc) {
+                    const type = prompt("Type (Hazard/Safe/Cache):", "Hazard");
+                    const risk = prompt("Risk Level (Low/Med/High):", "Low");
+                    const newMarker = {
+                        id: Date.now(),
+                        lat: e.latlng.lat,
+                        lng: e.latlng.lng,
+                        type: type,
+                        desc: desc,
+                        risk: risk
+                    };
+                    state.markers.push(newMarker);
+                    renderTab();
+                    saveState();
+                }
+            });
+        }
+
+        // --- Cloud Sync Logic (Firebase) ---
+        async function syncToCloud() {
+            if (state.userTier === 'Free') {
+                openModal('upgrade');
+                return;
+            }
+
+            if (!db) {
+                alert("Cloud system offline. Check API configuration.");
+                return;
+            }
+
+            const syncBtn = document.querySelector('[onclick*="syncToCloud"]');
+            const originalHTML = syncBtn.innerHTML;
+            syncBtn.innerHTML = '<i class="fas fa-sync fa-spin"></i> Syncing...';
+
+            try {
+                await db.collection('users').doc(state.currentUser).set({
+                    state: state,
+                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                
+                alert("Tactical Cloud Sync Complete. Data Encrypted.");
+            } catch (error) {
+                console.error("Sync Error:", error);
+                alert("Sync failed. Check connection.");
+            } finally {
+                syncBtn.innerHTML = originalHTML;
+            }
+        }
+
+        async function pullFromCloud() {
+            if (!db || !state.currentUser) return;
+
+            try {
+                const doc = await db.collection('users').doc(state.currentUser).get();
+                if (doc.exists) {
+                    const cloudData = doc.data().state;
+                    // Merge logic or overwrite
+                    if (confirm("Cloud data found. Overwrite local profile?")) {
+                        state = cloudData;
+                        saveState();
+                        renderTab();
+                    }
+                }
+            } catch (error) {
+                console.error("Cloud Pull Error:", error);
+            }
+        }
+
+        // --- Local Storage Persistence ---
+        function saveState() {
+            localStorage.setItem('pbh_state', JSON.stringify(state));
+            // Auto-sync for Pro users
+            if (state.userTier !== 'Free' && db) {
+                db.collection('users').doc(state.currentUser).set({
+                    state: state,
+                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true }).catch(e => console.log("Silent sync failed"));
+            }
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('pbh_state');
+            if (saved) {
+                state = JSON.parse(saved);
+            }
+            const user = localStorage.getItem('pbh_user');
+            if (user) {
+                state.currentUser = user;
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('nav-username').innerText = user.toUpperCase();
+                
+                if (state.userTier !== 'Free') pullFromCloud();
+                initApp();
+            }
+        }
+
+        function initApp() {
+            switchTab(state.settings.currentTab || 'dashboard');
+        }
+
+        // Start
+        window.onload = loadState;
+    </script>
+
+    <!-- 
+    ========================================
+    STRIPE INTEGRATION SETUP GUIDE
+    ========================================
+    
+    To enable real payments, you need a backend server. Here's how to set it up:
+
+    1. CREATE A NODE.JS SERVER:
+    
+    npm init -y
+    npm install express stripe cors dotenv
+    
+    2. CREATE server.js:
+    
+    const express = require('express');
+    const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+    const cors = require('cors');
+    require('dotenv').config();
+    
+    const app = express();
+    app.use(cors());
+    app.use(express.json());
+    
+    app.post('/create-checkout-session', async (req, res) => {
+      const { tier, userId } = req.body;
+      
+      const prices = {
+        'Pro': 'price_1Oq...', // Your Pro price ID from Stripe
+        'Enterprise': 'price_1Or...' // Your Enterprise price ID
+      };
+      
+      try {
+        const session = await stripe.checkout.sessions.create({
+          payment_method_types: ['card'],
+          line_items: [{
+            price: prices[tier],
+            quantity: 1,
+          }],
+          mode: 'subscription',
+          success_url: `${req.protocol}://${req.get('host')}/success?session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${req.protocol}://${req.get('host')}/cancel`,
+          metadata: {
+            userId: userId,
+            tier: tier
+          }
+        });
+        
+        res.json({ id: session.id });
+      } catch (error) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+    
+    app.post('/webhook', express.raw({type: 'application/json'}), (req, res) => {
+      const sig = req.headers['stripe-signature'];
+      let event;
+      
+      try {
+        event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+      } catch (err) {
+        return res.status(400).send(`Webhook Error: ${err.message}`);
+      }
+      
+      if (event.type === 'checkout.session.completed') {
+        const session = event.data.object;
+        // Update user's subscription in your database
+        console.log('Payment successful for user:', session.metadata.userId);
+      }
+      
+      res.json({received: true});
+    });
+    
+    app.listen(3000, () => console.log('Server running on port 3000'));
+    
+    3. SET UP ENVIRONMENT (.env):
+    
+    STRIPE_SECRET_KEY=sk_test_...
+    STRIPE_WEBHOOK_SECRET=whsec_...
+    
+    4. IN STRIPE DASHBOARD:
+    - Create subscription products with prices
+    - Set up webhook endpoint at /webhook
+    - Add your domain to allowed origins
+    
+    5. UPDATE FRONTEND:
+    - Replace 'pk_test_51234567890abcdef' with your real publishable key
+    - Update price IDs in the server code
+    
+    6. DEPLOY:
+    - Deploy server to Vercel, Heroku, or AWS
+    - Update frontend fetch URLs to your deployed server
+    
+    ========================================
+    -->
+</body>
+</html>
